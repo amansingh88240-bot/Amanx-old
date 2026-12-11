@@ -1,0 +1,203 @@
+{
+  "entities": {
+    "UserAccount": {
+      "title": "UserAccount",
+      "description": "Paper trading account state, virtual balance, cumulative analytics, and terminal preferences.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the account owner" },
+        "walletBalance": { "type": "number", "description": "Virtual USDT wallet balance" },
+        "realizedPnlTotal": { "type": "number", "description": "Cumulative realized profit and loss in virtual USDT" },
+        "totalFeesPaid": { "type": "number", "description": "Cumulative simulated trading fees paid" },
+        "totalFundingNet": { "type": "number", "description": "Cumulative net simulated funding payments" },
+        "favoriteSymbols": { "type": "array", "description": "Bounded list of watchlisted favorite contract symbols" },
+        "selectedSymbol": { "type": "string", "description": "Currently selected contract symbol" },
+        "defaultMarginMode": { "type": "string", "enum": ["ISOLATED", "CROSS"], "description": "Preferred margin mode" },
+        "defaultLeverage": { "type": "integer", "description": "Default leverage multiplier (1..100)" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp of account creation (FieldValue.serverTimestamp())" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp of last update (FieldValue.serverTimestamp())" }
+      },
+      "required": [
+        "userId",
+        "walletBalance",
+        "realizedPnlTotal",
+        "totalFeesPaid",
+        "totalFundingNet",
+        "favoriteSymbols",
+        "selectedSymbol",
+        "defaultMarginMode",
+        "defaultLeverage",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Position": {
+      "title": "Position",
+      "description": "Open perpetual futures paper trading position with margin, leverage, liquidation, and protection orders.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "symbol": { "type": "string" },
+        "side": { "type": "string", "enum": ["LONG", "SHORT"] },
+        "marginMode": { "type": "string", "enum": ["ISOLATED", "CROSS"] },
+        "leverage": { "type": "integer" },
+        "size": { "type": "number" },
+        "entryPrice": { "type": "number" },
+        "isolatedMargin": { "type": "number" },
+        "maintenanceMarginRate": { "type": "number" },
+        "liquidationPrice": { "type": "number" },
+        "takeProfitPrice": { "type": "number" },
+        "stopLossPrice": { "type": "number" },
+        "trailingStopPercent": { "type": "number" },
+        "trailingWaterMarkPrice": { "type": "number" },
+        "realizedPnl": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "symbol",
+        "side",
+        "marginMode",
+        "leverage",
+        "size",
+        "entryPrice",
+        "isolatedMargin",
+        "maintenanceMarginRate",
+        "liquidationPrice",
+        "realizedPnl",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "Perpetual futures order supporting Market, Limit, Stop Market, Stop Limit, TIF, Post Only, Reduce Only, and attached TP/SL.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "symbol": { "type": "string" },
+        "side": { "type": "string", "enum": ["BUY", "SELL"] },
+        "orderType": { "type": "string", "enum": ["MARKET", "LIMIT", "STOP_MARKET", "STOP_LIMIT"] },
+        "timeInForce": { "type": "string", "enum": ["GTC", "IOC", "FOK"] },
+        "marginMode": { "type": "string", "enum": ["ISOLATED", "CROSS"] },
+        "leverage": { "type": "integer" },
+        "quantity": { "type": "number" },
+        "filledQuantity": { "type": "number" },
+        "limitPrice": { "type": "number" },
+        "triggerPrice": { "type": "number" },
+        "avgFillPrice": { "type": "number" },
+        "frozenMargin": { "type": "number" },
+        "postOnly": { "type": "boolean" },
+        "reduceOnly": { "type": "boolean" },
+        "takeProfitPrice": { "type": "number" },
+        "stopLossPrice": { "type": "number" },
+        "trailingStopPercent": { "type": "number" },
+        "status": { "type": "string", "enum": ["OPEN", "PARTIALLY_FILLED", "FILLED", "CANCELLED", "REJECTED"] },
+        "rejectReason": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "symbol",
+        "side",
+        "orderType",
+        "timeInForce",
+        "marginMode",
+        "leverage",
+        "quantity",
+        "filledQuantity",
+        "frozenMargin",
+        "postOnly",
+        "reduceOnly",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "TradeFill": {
+      "title": "TradeFill",
+      "description": "Executed paper trade fill record for fill history and portfolio analytics.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "orderId": { "type": "string" },
+        "symbol": { "type": "string" },
+        "side": { "type": "string", "enum": ["BUY", "SELL"] },
+        "positionSide": { "type": "string", "enum": ["LONG", "SHORT"] },
+        "price": { "type": "number" },
+        "quantity": { "type": "number" },
+        "notionalValue": { "type": "number" },
+        "fee": { "type": "number" },
+        "liquidityRole": { "type": "string", "enum": ["MAKER", "TAKER"] },
+        "realizedPnl": { "type": "number" },
+        "closingTrade": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "orderId",
+        "symbol",
+        "side",
+        "positionSide",
+        "price",
+        "quantity",
+        "notionalValue",
+        "fee",
+        "liquidityRole",
+        "realizedPnl",
+        "closingTrade",
+        "createdAt"
+      ]
+    },
+    "WalletTransaction": {
+      "title": "WalletTransaction",
+      "description": "Immutable virtual ledger transaction (deposits, realized PnL, fees, funding, liquidations).",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "symbol": { "type": "string" },
+        "txType": {
+          "type": "string",
+          "enum": ["VIRTUAL_DEPOSIT", "REALIZED_PNL", "TRADING_FEE", "FUNDING", "LIQUIDATION", "MARGIN_ADJUST"]
+        },
+        "amount": { "type": "number" },
+        "balanceAfter": { "type": "number" },
+        "note": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "symbol",
+        "txType",
+        "amount",
+        "balanceAfter",
+        "note",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserAccount" },
+      "description": "User's paper trading account balances, preferences, and favorite symbols."
+    },
+    "/users/{userId}/positions/{positionId}": {
+      "schema": { "$ref": "#/entities/Position" },
+      "description": "User's currently open derivatives positions."
+    },
+    "/users/{userId}/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/Order" },
+      "description": "User's open and historical orders."
+    },
+    "/users/{userId}/trades/{tradeId}": {
+      "schema": { "$ref": "#/entities/TradeFill" },
+      "description": "User's executed trade fills."
+    },
+    "/users/{userId}/transactions/{txId}": {
+      "schema": { "$ref": "#/entities/WalletTransaction" },
+      "description": "User's virtual wallet ledger transactions."
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "AMANX",
+  "description": "Professional cryptocurrency derivatives paper trading terminal with interactive charts, live order book, market depth, margin and up to 100x leverage.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

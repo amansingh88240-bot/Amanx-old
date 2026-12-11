@@ -1,0 +1,281 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isValidSymbol(sym) {
+      return sym is string && sym.size() >= 3 && sym.size() <= 20;
+    }
+
+    function isValidUserAccount(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.walletBalance is number && data.walletBalance >= 0 && data.walletBalance <= 1000000000 &&
+             data.realizedPnlTotal is number && data.realizedPnlTotal >= -1000000000 && data.realizedPnlTotal <= 1000000000 &&
+             data.totalFeesPaid is number && data.totalFeesPaid >= 0 && data.totalFeesPaid <= 1000000000 &&
+             data.totalFundingNet is number && data.totalFundingNet >= -1000000000 && data.totalFundingNet <= 1000000000 &&
+             data.favoriteSymbols is list && data.favoriteSymbols.size() <= 30 &&
+             (data.favoriteSymbols.size() == 0 || data.favoriteSymbols[0] is string) &&
+             isValidSymbol(data.selectedSymbol) &&
+             data.defaultMarginMode in ['ISOLATED', 'CROSS'] &&
+             data.defaultLeverage is int && data.defaultLeverage >= 1 && data.defaultLeverage <= 100;
+    }
+
+    function isValidPosition(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             isValidSymbol(data.symbol) &&
+             data.side in ['LONG', 'SHORT'] &&
+             data.marginMode in ['ISOLATED', 'CROSS'] &&
+             data.leverage is int && data.leverage >= 1 && data.leverage <= 100 &&
+             data.size is number && data.size > 0 && data.size <= 1000000000 &&
+             data.entryPrice is number && data.entryPrice > 0 && data.entryPrice <= 1000000000 &&
+             data.isolatedMargin is number && data.isolatedMargin >= 0 && data.isolatedMargin <= 1000000000 &&
+             data.maintenanceMarginRate is number && data.maintenanceMarginRate > 0 && data.maintenanceMarginRate <= 0.5 &&
+             data.liquidationPrice is number && data.liquidationPrice >= 0 && data.liquidationPrice <= 1000000000 &&
+             data.realizedPnl is number && data.realizedPnl >= -1000000000 && data.realizedPnl <= 1000000000 &&
+             (!('takeProfitPrice' in data) || (data.takeProfitPrice is number && data.takeProfitPrice > 0 && data.takeProfitPrice <= 1000000000)) &&
+             (!('stopLossPrice' in data) || (data.stopLossPrice is number && data.stopLossPrice > 0 && data.stopLossPrice <= 1000000000)) &&
+             (!('trailingStopPercent' in data) || (data.trailingStopPercent is number && data.trailingStopPercent > 0 && data.trailingStopPercent <= 50)) &&
+             (!('trailingWaterMarkPrice' in data) || (data.trailingWaterMarkPrice is number && data.trailingWaterMarkPrice > 0 && data.trailingWaterMarkPrice <= 1000000000));
+    }
+
+    function isValidOrder(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             isValidSymbol(data.symbol) &&
+             data.side in ['BUY', 'SELL'] &&
+             data.orderType in ['MARKET', 'LIMIT', 'STOP_MARKET', 'STOP_LIMIT'] &&
+             data.timeInForce in ['GTC', 'IOC', 'FOK'] &&
+             data.marginMode in ['ISOLATED', 'CROSS'] &&
+             data.leverage is int && data.leverage >= 1 && data.leverage <= 100 &&
+             data.quantity is number && data.quantity > 0 && data.quantity <= 1000000000 &&
+             data.filledQuantity is number && data.filledQuantity >= 0 && data.filledQuantity <= data.quantity &&
+             data.frozenMargin is number && data.frozenMargin >= 0 && data.frozenMargin <= 1000000000 &&
+             data.postOnly is bool &&
+             data.reduceOnly is bool &&
+             data.status in ['OPEN', 'PARTIALLY_FILLED', 'FILLED', 'CANCELLED', 'REJECTED'] &&
+             (!('limitPrice' in data) || (data.limitPrice is number && data.limitPrice > 0 && data.limitPrice <= 1000000000)) &&
+             (!('triggerPrice' in data) || (data.triggerPrice is number && data.triggerPrice > 0 && data.triggerPrice <= 1000000000)) &&
+             (!('avgFillPrice' in data) || (data.avgFillPrice is number && data.avgFillPrice > 0 && data.avgFillPrice <= 1000000000)) &&
+             (!('takeProfitPrice' in data) || (data.takeProfitPrice is number && data.takeProfitPrice > 0 && data.takeProfitPrice <= 1000000000)) &&
+             (!('stopLossPrice' in data) || (data.stopLossPrice is number && data.stopLossPrice > 0 && data.stopLossPrice <= 1000000000)) &&
+             (!('trailingStopPercent' in data) || (data.trailingStopPercent is number && data.trailingStopPercent > 0 && data.trailingStopPercent <= 50)) &&
+             (!('rejectReason' in data) || (data.rejectReason is string && data.rejectReason.size() <= 200));
+    }
+
+    function isValidTrade(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             isValidId(data.orderId) &&
+             isValidSymbol(data.symbol) &&
+             data.side in ['BUY', 'SELL'] &&
+             data.positionSide in ['LONG', 'SHORT'] &&
+             data.price is number && data.price > 0 && data.price <= 1000000000 &&
+             data.quantity is number && data.quantity > 0 && data.quantity <= 1000000000 &&
+             data.notionalValue is number && data.notionalValue >= 0 && data.notionalValue <= 100000000000 &&
+             data.fee is number && data.fee >= 0 && data.fee <= 100000000 &&
+             data.liquidityRole in ['MAKER', 'TAKER'] &&
+             data.realizedPnl is number && data.realizedPnl >= -1000000000 && data.realizedPnl <= 1000000000 &&
+             data.closingTrade is bool;
+    }
+
+    function isValidTransaction(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             isValidSymbol(data.symbol) &&
+             data.txType in ['VIRTUAL_DEPOSIT', 'REALIZED_PNL', 'TRADING_FEE', 'FUNDING', 'LIQUIDATION', 'MARGIN_ADJUST'] &&
+             data.amount is number && data.amount >= -1000000000 && data.amount <= 1000000000 &&
+             data.balanceAfter is number && data.balanceAfter >= 0 && data.balanceAfter <= 1000000000 &&
+             data.note is string && data.note.size() <= 240;
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().userId == userId &&
+                       incoming().keys().hasAll([
+                         'userId', 'walletBalance', 'realizedPnlTotal', 'totalFeesPaid',
+                         'totalFundingNet', 'favoriteSymbols', 'selectedSymbol',
+                         'defaultMarginMode', 'defaultLeverage', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'walletBalance', 'realizedPnlTotal', 'totalFeesPaid',
+                         'totalFundingNet', 'favoriteSymbols', 'selectedSymbol',
+                         'defaultMarginMode', 'defaultLeverage', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidTimestamp(incoming().createdAt) &&
+                       isValidTimestamp(incoming().updatedAt) &&
+                       isValidUserAccount(incoming());
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidUserAccount(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidTimestamp(incoming().updatedAt) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'walletBalance', 'realizedPnlTotal', 'totalFeesPaid',
+                         'totalFundingNet', 'favoriteSymbols', 'selectedSymbol',
+                         'defaultMarginMode', 'defaultLeverage', 'updatedAt'
+                       ]);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      match /positions/{positionId} {
+        allow get: if isOwner(userId) && isValidId(positionId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(positionId) &&
+                         incoming().userId == userId &&
+                         incoming().keys().hasAll([
+                           'userId', 'symbol', 'side', 'marginMode', 'leverage',
+                           'size', 'entryPrice', 'isolatedMargin', 'maintenanceMarginRate',
+                           'liquidationPrice', 'realizedPnl', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'symbol', 'side', 'marginMode', 'leverage',
+                           'size', 'entryPrice', 'isolatedMargin', 'maintenanceMarginRate',
+                           'liquidationPrice', 'takeProfitPrice', 'stopLossPrice',
+                           'trailingStopPercent', 'trailingWaterMarkPrice', 'realizedPnl',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidTimestamp(incoming().createdAt) &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         isValidPosition(incoming());
+
+        allow update: if isOwner(userId) &&
+                         isValidId(positionId) &&
+                         isValidPosition(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().symbol == existing().symbol &&
+                         incoming().side == existing().side &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'marginMode', 'leverage', 'size', 'entryPrice',
+                           'isolatedMargin', 'maintenanceMarginRate', 'liquidationPrice',
+                           'takeProfitPrice', 'stopLossPrice', 'trailingStopPercent',
+                           'trailingWaterMarkPrice', 'realizedPnl', 'updatedAt'
+                         ]);
+
+        allow delete: if isOwner(userId) && isValidId(positionId);
+      }
+
+      match /orders/{orderId} {
+        allow get: if isOwner(userId) && isValidId(orderId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(orderId) &&
+                         incoming().userId == userId &&
+                         incoming().keys().hasAll([
+                           'userId', 'symbol', 'side', 'orderType', 'timeInForce',
+                           'marginMode', 'leverage', 'quantity', 'filledQuantity',
+                           'frozenMargin', 'postOnly', 'reduceOnly', 'status',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'symbol', 'side', 'orderType', 'timeInForce',
+                           'marginMode', 'leverage', 'quantity', 'filledQuantity',
+                           'limitPrice', 'triggerPrice', 'avgFillPrice', 'frozenMargin',
+                           'postOnly', 'reduceOnly', 'takeProfitPrice', 'stopLossPrice',
+                           'trailingStopPercent', 'status', 'rejectReason',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidTimestamp(incoming().createdAt) &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         isValidOrder(incoming());
+
+        allow update: if isOwner(userId) &&
+                         isValidId(orderId) &&
+                         isValidOrder(incoming()) &&
+                         existing().status in ['OPEN', 'PARTIALLY_FILLED'] &&
+                         incoming().userId == existing().userId &&
+                         incoming().symbol == existing().symbol &&
+                         incoming().side == existing().side &&
+                         incoming().orderType == existing().orderType &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'quantity', 'filledQuantity', 'limitPrice', 'triggerPrice',
+                           'avgFillPrice', 'frozenMargin', 'status', 'rejectReason', 'updatedAt'
+                         ]);
+
+        allow delete: if isOwner(userId) && isValidId(orderId);
+      }
+
+      match /trades/{tradeId} {
+        allow get: if isOwner(userId) && isValidId(tradeId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(tradeId) &&
+                         incoming().userId == userId &&
+                         incoming().keys().hasAll([
+                           'userId', 'orderId', 'symbol', 'side', 'positionSide',
+                           'price', 'quantity', 'notionalValue', 'fee', 'liquidityRole',
+                           'realizedPnl', 'closingTrade', 'createdAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'orderId', 'symbol', 'side', 'positionSide',
+                           'price', 'quantity', 'notionalValue', 'fee', 'liquidityRole',
+                           'realizedPnl', 'closingTrade', 'createdAt'
+                         ]) &&
+                         isValidTimestamp(incoming().createdAt) &&
+                         isValidTrade(incoming());
+
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(tradeId);
+      }
+
+      match /transactions/{txId} {
+        allow get: if isOwner(userId) && isValidId(txId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(txId) &&
+                         incoming().userId == userId &&
+                         incoming().keys().hasAll([
+                           'userId', 'symbol', 'txType', 'amount', 'balanceAfter',
+                           'note', 'createdAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'symbol', 'txType', 'amount', 'balanceAfter',
+                           'note', 'createdAt'
+                         ]) &&
+                         isValidTimestamp(incoming().createdAt) &&
+                         isValidTransaction(incoming());
+
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(txId);
+      }
+    }
+  }
+}
